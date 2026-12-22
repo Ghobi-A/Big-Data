@@ -19,6 +19,12 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      # Spark 3.5 fails on the newer Java that GitHub runners now use by default.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Install package with all local extras
         run: |
           python -m pip install --upgrade pip
