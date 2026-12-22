@@ -226,7 +226,7 @@ def generate_report(
             else " (too few repeats for a statistical test; descriptive only)"
         )
         sections.append(_answer(
-            "Does Spark improve preprocessing throughput over the local baseline?",
+            "Does Spark improve preprocessing throughput over one Python process?",
             f"Across all recorded runs, Spark was on average {direction} than local: "
             f"mean local runtime {cmp.mean_a:.2f} s vs mean Spark runtime {cmp.mean_b:.2f} s"
             f"{stat}. Whether this is a *practical* difference depends on the runtime "
@@ -234,9 +234,29 @@ def generate_report(
         ))
     else:
         sections.append(_answer(
-            "Does Spark improve preprocessing throughput over the local baseline?",
+            "Does Spark improve preprocessing throughput over one Python process?",
             "Not yet measured: runs for both execution modes are required.",
         ))
+
+    # Q1b: the fair single-machine comparison, best configuration of each
+    multiprocess_summary = summary[summary["execution_mode"] == "multiprocess"]
+    spark_rows = summary[summary["execution_mode"] == "spark"]
+    question = "Does local-mode Spark beat a plain Python process pool?"
+    if len(multiprocess_summary) and len(spark_rows):
+        best_pool = multiprocess_summary.loc[multiprocess_summary["throughput_mean_ips"].idxmax()]
+        best_spark = spark_rows.loc[spark_rows["throughput_mean_ips"].idxmax()]
+        ratio = best_spark["throughput_mean_ips"] / best_pool["throughput_mean_ips"]
+        sections.append(_answer(
+            question,
+            f"Best Spark configuration: {best_spark['throughput_mean_ips']:.1f} images/s at "
+            f"{int(best_spark['partitions'])} partitions. Best process pool: "
+            f"{best_pool['throughput_mean_ips']:.1f} images/s at "
+            f"{int(best_pool['partitions'])} shards. Spark / pool = {ratio:.2f}x. Both use "
+            "several Python workers on one machine, so this isolates Spark's own effect "
+            "from ordinary parallelism.",
+        ))
+    else:
+        sections.append(_answer(question, "Not yet measured: run the multiprocess mode."))
 
     # Q2: partition plateau
     spark_summary = partition_scaling(summary, mode="spark")

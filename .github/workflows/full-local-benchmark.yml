@@ -61,7 +61,7 @@ jobs:
           python -m distributed_image_pipeline.cli benchmark \
             --input data/raw/flower_photos \
             --output /tmp/bench-scratch \
-            --modes local spark \
+            --modes local multiprocess spark \
             --partitions 1 2 4 8 \
             --repeats "${{ inputs.repeats }}" \
             --target-size 192 192 \
