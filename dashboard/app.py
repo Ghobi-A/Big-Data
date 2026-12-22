@@ -138,7 +138,7 @@ with overview_tab:
     k1, k2, k3, k4, k5, k6 = st.columns(6)
     k1.metric("Images processed", f"{processed_images:,}")
     k2.metric("Best throughput", f"{best_spark['throughput_mean_ips']:,.0f} img/s")
-    k3.metric("Spark throughput gain", f"{spark_speedup:.2f}×")
+    k3.metric("Spark vs one process", f"{spark_speedup:.2f}×")
     k4.metric("TFRecord I/O gain", f"{io_gain:.2f}×")
     k5.metric("Best Spark partitions", f"{best_partitions}")
     k6.metric(
@@ -157,9 +157,9 @@ with overview_tab:
 - **PySpark reached the highest preprocessing throughput at {best_partitions} partitions:**
   **{best_spark['throughput_mean_ips']:,.1f} images/s** with a mean runtime of
   **{best_spark['runtime_mean_s']:.2f}s**.
-- The strongest local baseline reached **{best_local['throughput_mean_ips']:,.1f} images/s**,
-  giving the best Spark configuration a **{spark_speedup:.2f}× throughput advantage** in this
-  GitHub Actions environment.
+- One Python process reached **{best_local['throughput_mean_ips']:,.1f} images/s**, so parallel
+  Spark was **{spark_speedup:.2f}×** faster than a single process. This includes ordinary
+  parallelism, so it does not show that Spark beats a Python process pool.
 - TFRecord delivered **{tfrecord_io:,.1f} samples/s** versus **{jpeg_io:,.1f} samples/s** for
   raw JPEG input, a **{io_gain:.2f}× mean input-pipeline throughput increase**. JPEG throughput
   varied noticeably between repeats, so the mean gain should be read alongside the per-repeat
@@ -191,7 +191,7 @@ with overview_tab:
     st.plotly_chart(fig, width="stretch")
 
 with preprocessing_tab:
-    st.subheader("Local vs PySpark preprocessing")
+    st.subheader("Single process vs PySpark preprocessing")
     mode_options = sorted(summary_df["execution_mode"].dropna().unique().tolist())
     selected_modes = st.multiselect(
         "Execution modes",

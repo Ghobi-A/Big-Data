@@ -9,8 +9,9 @@ A reproducible data-engineering and ML benchmarking project. The same image prep
 The committed benchmark results were produced on a GitHub Actions runner using the full **3,670-image**, five-class flowers dataset.
 
 - **Best preprocessing configuration:** local-mode PySpark with 8 partitions, **1,109.6 images/s** mean throughput and **3.31s** mean runtime.
-- **Best local baseline:** 2 partitions, **486.8 images/s** mean throughput.
-- **Best Spark throughput advantage:** **2.28×** over the strongest local baseline in the tested environment.
+- **Single-process baseline:** 2 partitions, **486.8 images/s** mean throughput. This loop uses one Python process, whatever the partition count.
+- **Spark against one process:** **2.28×**. Spark used several Python workers, so this figure mixes ordinary parallelism with any benefit from Spark itself.
+- **Spark against a Python process pool:** not measured yet. This is the fairer comparison. The `multiprocess` mode runs it, and the manual benchmark workflow now includes it.
 - **TFRecord input throughput:** **9,978.1 samples/s** vs **2,179.1 samples/s** for raw JPEG on average across 5 repeats, a **4.58× mean** increase. JPEG throughput varied substantially between repeats (roughly 1,430–2,690 samples/s), so the mean gain should be read alongside that spread; TFRecord throughput was highly stable.
 - **Mean CNN epoch time:** **8.68s** with JPEG vs **8.54s** with TFRecord, averaged over the 3 epochs of a single seeded training run per input format (not repeated independent training experiments). The large standalone I/O gain translated into only a modest end-to-end training-time improvement, indicating model computation remained a substantial bottleneck.
 - **Failed files:** 0 across the recorded preprocessing benchmark runs.
@@ -108,7 +109,7 @@ python -m distributed_image_pipeline.cli preprocess-local \
 python -m distributed_image_pipeline.cli benchmark \
   --input data/raw/flower_photos \
   --output /tmp/bench-scratch \
-  --modes local spark \
+  --modes local multiprocess spark \
   --partitions 1 2 4 8 \
   --repeats 5 \
   --results reports/tables/benchmark_runs.csv \
@@ -201,6 +202,7 @@ data/                             # local datasets and split manifests (untracke
 ## Limitations
 
 - The dataset is relatively small, so fixed Spark startup and TensorFlow graph overheads matter more than they would at larger scale.
+- The recorded local baseline is a single process, so the 2.28× figure does not show that Spark beats a well-written Python program.
 - Local-mode Spark results measure partition scaling on one machine, not multi-worker distributed scaling.
 - Throughput depends on runner hardware and runtime conditions.
 - The standalone TFRecord I/O improvement should not be interpreted as an equivalent end-to-end training speedup.
