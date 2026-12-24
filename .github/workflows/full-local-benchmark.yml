@@ -56,12 +56,21 @@ jobs:
             --target-size 192 192 \
             --partitions 8
 
-      - name: Run repeated local and local-Spark preprocessing benchmarks
+      - name: Start fresh timing tables in the disposable checkout
+        run: |
+          mkdir -p reports/tables
+          for table in benchmark_runs benchmark_summary io_benchmark_runs training_runs; do
+            if [ -f "reports/tables/$table.csv" ]; then
+              mv "reports/tables/$table.csv" "$RUNNER_TEMP/$table.csv"
+            fi
+          done
+
+      - name: Benchmark single-process Python, the process pool and local Spark
         run: |
           python -m distributed_image_pipeline.cli benchmark \
             --input data/raw/flower_photos \
             --output /tmp/bench-scratch \
-            --modes local spark \
+            --modes local multiprocess spark \
             --partitions 1 2 4 8 \
             --repeats "${{ inputs.repeats }}" \
             --target-size 192 192 \

@@ -18,12 +18,17 @@ image-based machine-learning pipeline?
 8. Estimated cloud cost
 9. Reproducibility across repeated benchmark runs
 
-## Baseline
+## Baselines
 
-Single-process local preprocessing (`preprocess-local`): read JPEG → decode →
+**Single process.** Local preprocessing (`preprocess-local`): read JPEG → decode →
 RGB convert → aspect-preserving resize → centre-crop → re-encode → TFRecord
 shard. The Spark pipeline uses the same preprocessing function, label mapping,
 deterministic sampling and output schema, differing only in execution engine.
+
+**Process pool (`multiprocess`).** The same work spread over one Python process per CPU.
+This is the fair comparison for local-mode Spark, because both run several workers on
+one machine. The pool is started and warmed before timing, as Spark's context is. The
+[three-way benchmark](../reports/three_way/benchmark_summary.csv) compares all modes on one runner.
 
 ## I/O comparison fairness
 
@@ -58,7 +63,7 @@ examples are assigned to train and validation for both formats.
 
 **Independent:**
 
-- Execution mode: `local`, `spark`
+- Execution mode: `local`, `multiprocess`, `spark`
 - Partition count: e.g. 1, 2, 4, 8 (`--partitions 1 2 4 8`)
 - Dataset size: fractions via deterministic sampling, e.g. 0.1/0.25/0.5/1.0
 - Worker count (cloud runs only, recorded via `--num-workers`)
