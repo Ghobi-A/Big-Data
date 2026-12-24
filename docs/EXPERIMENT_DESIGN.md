@@ -28,7 +28,7 @@ deterministic sampling and output schema, differing only in execution engine.
 **Process pool (`multiprocess`).** The same work spread over one Python process per CPU.
 This is the fair comparison for local-mode Spark, because both run several workers on
 one machine. The pool is started and warmed before timing, as Spark's context is. The
-committed results predate this mode, so the comparison is not measured yet.
+[three-way benchmark](../reports/three_way/benchmark_summary.csv) compares all modes on one runner.
 
 ## I/O comparison fairness
 
