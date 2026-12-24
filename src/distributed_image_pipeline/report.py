@@ -251,9 +251,9 @@ def generate_report(
             f"Best Spark configuration: {best_spark['throughput_mean_ips']:.1f} images/s at "
             f"{int(best_spark['partitions'])} partitions. Best process pool: "
             f"{best_pool['throughput_mean_ips']:.1f} images/s at "
-            f"{int(best_pool['partitions'])} shards. Spark / pool = {ratio:.2f}x. Both use "
-            "several Python workers on one machine, so this isolates Spark's own effect "
-            "from ordinary parallelism.",
+            f"{int(best_pool['partitions'])} shards. Spark / pool = {ratio:.2f}x. This compares "
+            "the best observed settings on one machine. Worker counts, scheduling and "
+            "shard sizes can differ, so the ratio cannot isolate a Spark-specific effect.",
         ))
     else:
         sections.append(_answer(question, "Not yet measured: run the multiprocess mode."))
