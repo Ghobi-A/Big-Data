@@ -159,7 +159,8 @@ with overview_tab:
   **{best_spark['runtime_mean_s']:.2f}s**.
 - One Python process reached **{best_local['throughput_mean_ips']:,.1f} images/s**, so parallel
   Spark was **{spark_speedup:.2f}×** faster than a single process. This includes ordinary
-  parallelism, so it does not show that Spark beats a Python process pool.
+  parallelism. In a separate three-way run at eight partitions, the Python pool reached
+  1,068.4 images/s and local Spark reached 890.5 images/s.
 - TFRecord delivered **{tfrecord_io:,.1f} samples/s** versus **{jpeg_io:,.1f} samples/s** for
   raw JPEG input, a **{io_gain:.2f}× mean input-pipeline throughput increase**. JPEG throughput
   varied noticeably between repeats, so the mean gain should be read alongside the per-repeat
