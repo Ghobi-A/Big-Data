@@ -10,7 +10,7 @@ The committed benchmark results were produced on a GitHub Actions runner using t
 
 - **Best preprocessing configuration:** local-mode PySpark with 8 partitions, **1,109.6 images/s** mean throughput and **3.31s** mean runtime.
 - **Single-process baseline:** 2 partitions, **486.8 images/s** mean throughput. This loop uses one Python process, whatever the partition count.
-- **Spark against one process:** **2.28×**. Spark used several Python workers, so this figure mixes ordinary parallelism with any benefit from Spark itself.
+- **Spark against one process:** **2.28×** on one runner. In the [40 recorded runs](reports/tables/benchmark_runs.csv), the best five-run mean for local Spark was 1,109.6 images/s at eight partitions. The best single-process mean was 486.8 images/s at two shards. Spark used several Python workers, so this figure mixes ordinary parallelism with any benefit from Spark itself.
 - **Spark against a Python process pool:** not measured yet. This is the fairer comparison. The `multiprocess` mode runs it, and the manual benchmark workflow now includes it.
 - **TFRecord input throughput:** **9,978.1 samples/s** vs **2,179.1 samples/s** for raw JPEG on average across 5 repeats, a **4.58× mean** increase. JPEG throughput varied substantially between repeats (roughly 1,430–2,690 samples/s), so the mean gain should be read alongside that spread; TFRecord throughput was highly stable.
 - **Mean CNN epoch time:** **8.68s** with JPEG vs **8.54s** with TFRecord, averaged over the 3 epochs of a single seeded training run per input format (not repeated independent training experiments). The large standalone I/O gain translated into only a modest end-to-end training-time improvement, indicating model computation remained a substantial bottleneck.
