@@ -77,3 +77,16 @@ def test_stats_policy_log_and_skip():
     assert stats.failed == 1
     assert stats.skipped == 1
     assert stats.failures == ["x.jpg"]
+
+
+def test_camera_orientation_applied_before_crop():
+    image = Image.new("RGB", (80, 40), "blue")
+    image.paste("red", (0, 0, 40, 40))
+    metadata = Image.Exif()
+    metadata[274] = 6  # Rotate 90 degrees clockwise for display.
+    data = io.BytesIO()
+    image.save(data, "JPEG", exif=metadata)
+    output = decoded(preprocess_image_bytes(data.getvalue(), 80, 40))
+    assert output.getpixel((20, 10))[0] > 220
+    assert output.getpixel((20, 70))[2] > 220
+    assert 274 not in output.getexif()
