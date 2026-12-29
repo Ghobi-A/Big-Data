@@ -24,8 +24,8 @@ spark = [
 tensorflow = [
     # tensorflow-cpu is not published for macOS arm64; see README "Installation"
     # for the documented alternative (plain `tensorflow`) on that platform.
-    "tensorflow-cpu>=2.13,<2.20; sys_platform != 'darwin'",
-    "tensorflow>=2.13,<2.20; sys_platform == 'darwin'",
+    "tensorflow-cpu>=2.16,<2.20; sys_platform != 'darwin'",
+    "tensorflow>=2.16,<2.20; sys_platform == 'darwin'",
 ]
 cloud = [
     "google-cloud-storage>=2.10",
