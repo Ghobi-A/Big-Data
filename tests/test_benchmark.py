@@ -27,6 +27,8 @@ def test_plan_validation():
         BenchmarkPlan(input_uri="a", output_uri="b", modes=["dask"])
     with pytest.raises(ValueError, match="local benchmark mode requires"):
         BenchmarkPlan(input_uri="a", output_uri="gs://bucket/scratch", modes=["local"])
+    with pytest.raises(ValueError, match="local benchmark mode requires"):
+        BenchmarkPlan(input_uri="a", output_uri="gs://bucket/scratch", modes=["multiprocess"])
 
 
 def test_estimate_cost_none_without_prices():

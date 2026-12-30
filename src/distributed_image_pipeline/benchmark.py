@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .benchmark_modes import EXECUTION_MODES
 from .config import ClusterCost, PipelineConfig
 from .results import collect_environment_metadata, git_commit_sha, write_run_metadata
 from .tf_input import list_tfrecord_files, load_and_preprocess_jpeg
@@ -57,7 +58,7 @@ class BenchmarkPlan:
 
     input_uri: str
     output_uri: str
-    modes: list[str] = field(default_factory=lambda: ["local", "spark"])
+    modes: list[str] = field(default_factory=lambda: list(EXECUTION_MODES))
     partitions: list[int] = field(default_factory=lambda: [1])
     repeats: int = 5
     sample_rates: list[float] = field(default_factory=lambda: [1.0])
@@ -74,10 +75,10 @@ class BenchmarkPlan:
     def __post_init__(self) -> None:
         if self.repeats <= 0:
             raise ValueError("repeats must be positive")
-        bad = [m for m in self.modes if m not in ("local", "spark")]
+        bad = [m for m in self.modes if m not in EXECUTION_MODES]
         if bad:
             raise ValueError(f"unknown modes: {bad}")
-        if self.output_uri.startswith("gs://") and "local" in self.modes:
+        if self.output_uri.startswith("gs://") and {"local", "multiprocess"} & set(self.modes):
             raise ValueError("local benchmark mode requires a local scratch output path")
 
 
@@ -97,11 +98,15 @@ def estimate_run_cost(
     return round(total, 6), round(per_1k, 6) if per_1k is not None else None
 
 
-def _run_once(mode: str, config: PipelineConfig):
+def _run_once(mode: str, config: PipelineConfig, pool=None):
     if mode == "local":
         from .local_pipeline import run_local_pipeline
 
         return run_local_pipeline(config, output_format="tfrecord")
+    if mode == "multiprocess":
+        from .local_pipeline import run_multiprocess_pipeline
+
+        return run_multiprocess_pipeline(config, pool=pool)
     from .spark_pipeline import run_spark_pipeline
 
     return run_spark_pipeline(config)
@@ -154,6 +159,24 @@ def run_benchmark(plan: BenchmarkPlan) -> pd.DataFrame:
         )
 
     git_sha = git_commit_sha()
+    pool = None
+    if "multiprocess" in plan.modes:
+        from .local_pipeline import create_worker_pool
+
+        pool = create_worker_pool()
+    try:
+        rows = _run_grid(plan, cluster_cost, git_sha, pool)
+    finally:
+        if pool is not None:
+            pool.shutdown()
+
+    df = pd.DataFrame(rows, columns=RUN_COLUMNS)
+    _write_results_csv(df, plan.results_csv)
+    return df
+
+
+def _run_grid(plan: BenchmarkPlan, cluster_cost, git_sha, pool) -> list[dict]:
+    """Run every mode, partition, sample-rate and repeat combination in the plan."""
     rows = []
     for mode in plan.modes:
         for partitions in plan.partitions:
@@ -179,7 +202,7 @@ def run_benchmark(plan: BenchmarkPlan) -> pd.DataFrame:
                         sample_rate,
                         repeat,
                     )
-                    result = _run_once(mode, config)
+                    result = _run_once(mode, config, pool)
                     est_cost, est_cost_1k = estimate_run_cost(
                         result.runtime_seconds, result.processed_files, cluster_cost
                     )
@@ -220,10 +243,7 @@ def run_benchmark(plan: BenchmarkPlan) -> pd.DataFrame:
                         local_out = Path(out_dir)
                         if local_out.exists():
                             shutil.rmtree(local_out, ignore_errors=True)
-
-    df = pd.DataFrame(rows, columns=RUN_COLUMNS)
-    _write_results_csv(df, plan.results_csv)
-    return df
+    return rows
 
 
 def run_io_benchmark(

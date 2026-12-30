@@ -102,3 +102,36 @@ def test_local_pipeline_empty_input_raises(tmp_path):
     )
     with pytest.raises(FileNotFoundError):
         run_local_pipeline(cfg, output_format="jpeg")
+
+
+@pytest.mark.tf
+def test_multiprocess_matches_single_process_output(flowers_dir, tmp_path):
+    """Same files, labels and image bytes as one process, whatever the shard count."""
+    tf = pytest.importorskip("tensorflow")
+    from distributed_image_pipeline.local_pipeline import (
+        create_worker_pool,
+        run_multiprocess_pipeline,
+    )
+
+    def config(name):
+        return PipelineConfig(
+            input_uri=str(flowers_dir),
+            output_uri=str(tmp_path / name),
+            partitions=3,
+            target_height=48,
+            target_width=48,
+        )
+
+    def records(result):
+        dataset = tf.data.TFRecordDataset(sorted(result.output_paths))
+        return sorted(record.numpy() for record in dataset)
+
+    single = run_local_pipeline(config("single"))
+    with create_worker_pool(max_workers=2) as pool:
+        parallel = run_multiprocess_pipeline(config("parallel"), pool=pool)
+
+    assert parallel.mode == "multiprocess"
+    assert parallel.processed_files == single.processed_files == 20
+    assert parallel.failed_files == 0
+    assert parallel.output_files == 3
+    assert records(parallel) == records(single)

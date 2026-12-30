@@ -1,6 +1,6 @@
 # Running a real multi-worker Dataproc benchmark
 
-The Spark numbers in the main README (2.28x preprocessing speedup, 4.58x
+The Spark numbers in the main README (2.28x over a single Python process, 4.58x
 TFRecord throughput gain) were measured with **local-mode Spark on a single
 GitHub Actions runner** (`Spark.getOrCreate()`, partition scaling only). That
 is a legitimate way to measure how partition count affects Spark's own

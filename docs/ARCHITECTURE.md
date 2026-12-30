@@ -27,7 +27,7 @@ Benchmark + training metrics         benchmark.py / metrics.py / report.py
   resize → centre-crop → JPEG re-encode, with `raise`/`skip`/`log` error
   policies and per-file outcome counters. No TensorFlow dependency, so the
   same bytes-level preprocessing logic runs in local and Spark execution.
-- **`local_pipeline.py`** — single-process baseline. Lists files
+- **`local_pipeline.py`** — single-process and process-pool baselines. Lists files
   deterministically, optionally samples with a seed, and writes TFRecord shards
   or processed JPEGs. Returns `PipelineRunResult`.
 - **`spark_pipeline.py`** — parallelises the sorted file list into N

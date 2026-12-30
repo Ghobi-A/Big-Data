@@ -10,6 +10,7 @@ import json
 import logging
 import sys
 
+from .benchmark_modes import EXECUTION_MODES
 from .config import ConfigError, load_config
 from .labels import DEFAULT_CLASSES
 
@@ -196,7 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("benchmark", help="run repeated preprocessing benchmarks")
     p.add_argument("--input", required=True)
     p.add_argument("--output", required=True, help="scratch output directory for benchmark runs")
-    p.add_argument("--modes", nargs="+", default=["local", "spark"], choices=["local", "spark"])
+    p.add_argument("--modes", nargs="+", default=list(EXECUTION_MODES),
+                   choices=list(EXECUTION_MODES))
     p.add_argument("--partitions", type=int, nargs="+", default=[1])
     p.add_argument("--repeats", type=int, default=5)
     p.add_argument(
