@@ -1,5 +1,7 @@
 import io
+import os
 import random
+import sys
 
 import pytest
 from PIL import Image
@@ -32,6 +34,7 @@ def flowers_dir(tmp_path):
 @pytest.fixture(scope="session")
 def spark_context():
     pyspark = pytest.importorskip("pyspark")
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     sc = pyspark.SparkContext.getOrCreate(
         pyspark.SparkConf().setMaster("local[2]").setAppName("tests")
     )

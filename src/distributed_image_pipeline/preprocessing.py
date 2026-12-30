@@ -11,7 +11,7 @@ import io
 import logging
 from dataclasses import dataclass, field
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def preprocess_image_bytes(
         raise PreprocessingError("empty file")
     try:
         img = Image.open(io.BytesIO(data))
-        img.load()
+        img = ImageOps.exif_transpose(img)
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise PreprocessingError(f"cannot decode image: {exc}") from exc
 

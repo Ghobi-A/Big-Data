@@ -24,6 +24,8 @@ pip initialisation action or a custom image.
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import time
 from collections.abc import Sequence
 
@@ -116,6 +118,9 @@ def run_spark_pipeline(
     import pyspark
 
     valid_classes = validate_classes(classes)
+    if sys.platform == "win32":
+        # Spark starts its workers as "python3", which Windows does not have.
+        os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     sc = spark_context or pyspark.SparkContext.getOrCreate()
 
     all_files = list_image_files(config.input_uri)
